@@ -82,6 +82,7 @@ en:
       balance: "Balance"
       details: "Details"
       edit: "Edit"
+      clone: "Clone"
       delete: "Delete"
       confirm_delete: "Are you sure?"
       none_yet: "No expenses yet, why not"
@@ -95,6 +96,17 @@ en:
     new:
 
       provide_info_for_new_expense: "Provide the following information to record a new expense"
+      label: "Label"
+      amount: "Amount"
+      who: "Who"
+      date: "Date"
+      record_button: "Record"
+      or: "or"
+      cancel: "cancel"
+
+    clone:
+
+      provide_info_for_cloned_expense: "This is a copy of the expense, dated the same day of next month. Review it, adjust it if needed, then press Record"
       label: "Label"
       amount: "Amount"
       who: "Who"

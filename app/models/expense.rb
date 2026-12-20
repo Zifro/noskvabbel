@@ -18,6 +18,12 @@ class Expense < ApplicationRecord
     attributes['spent_on'] ||= Time.zone.today
   end
 
+  # An unsaved copy of the expense, dated the same day of the next month
+  # (2026-12-15 -> 2027-01-15), ready to be reviewed in the record form
+  def clone_for_next_month
+    dup.tap { |clone| clone.spent_on = spent_on.next_month }
+  end
+
 private
 
   # The cached total only depends on the amount and the owner of the expense;
