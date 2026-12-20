@@ -56,6 +56,12 @@ class ExpensesController < ApplicationController
     @expense = Expense.new(user: current_user)
   end
 
+  # Displays a form pre-filled with a copy of the expense, dated the same day of
+  # the next month, so that the user can review it before recording it
+  def clone
+    @expense = current_user.couple.expenses.find(params.expect(:id)).clone_for_next_month
+  end
+
   # Displays a form for the user to update the expense passed as parameter
   def edit
     @expense = Expense.find(params.expect(:id))

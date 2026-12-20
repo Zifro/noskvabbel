@@ -141,4 +141,39 @@ RSpec.describe Expense do
       expect(user.reload.expenses_total).to eq(999)
     end
   end
+
+  describe '#clone_for_next_month' do
+    it 'returns an unsaved copy with the same label, amount and user' do
+      clone = expense.clone_for_next_month
+
+      expect(clone).to be_new_record
+      expect(clone.id).to be_nil
+      expect(clone.label).to eq(expense.label)
+      expect(clone.amount).to eq(expense.amount)
+      expect(clone.user).to eq(expense.user)
+    end
+
+    it 'does not record anything' do
+      expense # materialize the lazy subject before measuring the count
+      expect { expense.clone_for_next_month }.not_to change(described_class, :count)
+    end
+
+    it 'dates the copy the same day of the next month' do
+      expense.spent_on = Date.new(2026, 6, 15)
+
+      expect(expense.clone_for_next_month.spent_on).to eq(Date.new(2026, 7, 15))
+    end
+
+    it 'rolls over to the next year for a december expense (2026-12-15 -> 2027-01-15)' do
+      expense.spent_on = Date.new(2026, 12, 15)
+
+      expect(expense.clone_for_next_month.spent_on).to eq(Date.new(2027, 1, 15))
+    end
+
+    it 'clamps the day when the next month is shorter (2027-01-31 -> 2027-02-28)' do
+      expense.spent_on = Date.new(2027, 1, 31)
+
+      expect(expense.clone_for_next_month.spent_on).to eq(Date.new(2027, 2, 28))
+    end
+  end
 end

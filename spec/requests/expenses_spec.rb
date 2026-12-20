@@ -25,6 +25,13 @@ RSpec.describe 'Expenses' do
       get load_more_expenses_path(mode: '30_days', before: Time.zone.today)
       expect(response).to redirect_to(login_path)
     end
+
+    it 'redirects anonymous visitors away from the clone action' do
+      expense = create(:expense)
+
+      get clone_expense_path(expense)
+      expect(response).to redirect_to(login_path)
+    end
   end
 
   describe 'when logged in as a user in a couple' do
@@ -54,6 +61,14 @@ RSpec.describe 'Expenses' do
         HTML
         expect(response.body).to include(delete_link)
         expect(response.body).not_to include('data-confirm')
+      end
+
+      it 'shows a Clone action next to Details, Edit and Delete for each expense' do
+        expense = create(:expense, user: user, created_by: user, label: 'Groceries')
+
+        get expenses_path
+
+        expect(response.body).to include(%(href="#{clone_expense_path(expense)}">Clone</a>))
       end
 
       it 'only lists the expenses of the last 30 days, but balances all expenses' do
@@ -334,6 +349,56 @@ RSpec.describe 'Expenses' do
 
         get edit_expense_path(expense)
         expect(response.body).to match(/<input(?=[^>]*type="date")(?=[^>]*name="expense\[spent_on\]")[^>]*>/)
+      end
+    end
+
+    describe 'GET /expenses/:id/clone' do
+      it 'renders the record form pre-filled with a copy of the expense dated the same day of next month' do
+        expense = create(:expense, user: user, created_by: user, label: 'Netflix',
+                                   amount: 42.5, spent_on: Date.new(2026, 12, 15))
+
+        get clone_expense_path(expense)
+
+        expect(response).to have_http_status(:ok)
+        expect(response.body).to include('value="Netflix"')
+        expect(response.body).to include('value="2027-01-15"')
+        amount_input = response.body[/<input[^>]*name="expense\[amount\]"[^>]*>/]
+        expect(amount_input).to include('42.5')
+        # the form posts to the create action, so that Record actually records the expense
+        expect(response.body).to include('action="/expenses"')
+        expect(response.body).not_to include('name="_method"')
+      end
+
+      it 'pre-selects the same user in the form' do
+        expense = create(:expense, user: user, created_by: user, spent_on: Date.new(2026, 12, 15))
+
+        get clone_expense_path(expense)
+
+        expect(response.body).to include(%(<option selected="selected" value="#{user.id}">#{user.username}</option>))
+      end
+
+      it 'clamps the day when the next month is shorter (2027-01-31 -> 2027-02-28)' do
+        expense = create(:expense, user: user, created_by: user, spent_on: Date.new(2027, 1, 31))
+
+        get clone_expense_path(expense)
+
+        expect(response.body).to include('value="2027-02-28"')
+      end
+
+      it 'does not record anything until the form is submitted' do
+        expense = create(:expense, user: user, created_by: user, spent_on: Date.new(2026, 12, 15))
+
+        expect do
+          get clone_expense_path(expense)
+        end.not_to change(Expense, :count)
+      end
+
+      it 'refuses to clone an expense belonging to another couple' do
+        expense = create(:expense, label: 'Purchase of another couple')
+
+        get clone_expense_path(expense)
+
+        expect(response).to have_http_status(:not_found)
       end
     end
 

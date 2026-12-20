@@ -15,4 +15,8 @@ RSpec.describe 'routes for Expenses' do
     expect(get: '/expenses/load_more?mode=30_days&before=2026-11-16')
       .to route_to('expenses#load_more', mode: '30_days', before: '2026-11-16')
   end
+
+  it 'routes GET /expenses/:id/clone to expenses#clone' do
+    expect(get: '/expenses/1/clone').to route_to('expenses#clone', id: '1')
+  end
 end

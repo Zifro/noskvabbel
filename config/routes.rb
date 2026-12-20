@@ -12,6 +12,9 @@ Rails.application.routes.draw do
     collection do
       get :load_more
     end
+    member do
+      get :clone
+    end
   end
 
   root to: 'expenses#index'
